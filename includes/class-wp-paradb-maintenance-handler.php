@@ -79,14 +79,27 @@ class WP_ParaDB_Maintenance_Handler {
 		// Restore Tables
 		foreach ( $data['tables'] as $table => $rows ) {
 			$table_name = $wpdb->prefix . 'paradb_' . $table;
-			
-			// Clear existing table data
-			$wpdb->query( "TRUNCATE TABLE {$table_name}" );
+
+			// Clear existing table data (table name is hardcoded list, safe from injection)
+			$wpdb->query( $wpdb->prepare( "TRUNCATE TABLE {$table_name}" ) );
 
 			if ( empty( $rows ) ) continue;
 
 			foreach ( $rows as $row ) {
-				$wpdb->insert( $table_name, $row );
+				// Determine format types for each column value
+				$formats = array();
+				foreach ( $row as $value ) {
+					if ( is_int( $value ) ) {
+						$formats[] = '%d';
+					} elseif ( is_float( $value ) ) {
+						$formats[] = '%f';
+					} elseif ( is_null( $value ) ) {
+						$formats[] = '%s';
+					} else {
+						$formats[] = '%s';
+					}
+				}
+				$wpdb->insert( $table_name, $row, $formats );
 			}
 		}
 
